@@ -1,38 +1,57 @@
 #include <iostream>
+#include <chrono>
+#include <cstdint>
+#include <thread>
 
 /*
 Find the sum of all even numbers from 1 to 1900000000 and also sum of odd for the same interval
 */
 
-int LAST_NUMBER = 1900000000;
+uint64_t LAST_NUMBER = 1900000000;
 
-int findEven(){
-    int sum = 0;
-    for(int i=0;i<LAST_NUMBER;i++) {
+void findEven(uint64_t &sum){
+    uint64_t localSum = 0;
+    for(uint64_t i=0;i<LAST_NUMBER;i++) {
         if((i&1) == 0){
-            sum+=i;
+            localSum+=i;
         }
     }
-
-    return sum;
+    sum = localSum;
 }
 
-int findOdd() {
-    int sum = 0;
-    for(int i=0; i<LAST_NUMBER; i++){
+void findOdd(uint64_t &sum) {
+     uint64_t localSum = 0;
+    for(uint64_t i=0; i<LAST_NUMBER; i++){
         if((i&1)==1){
-            sum+=i;
+            localSum+=i;
         }
     }
 
-    return sum;
+    sum = localSum;
 
 }
 
 int main () {
+    uint64_t evenSum = 0, oddSum = 0;
 
-    std::cout << "This is the even sum: " << findEven() << '\n';
-    std::cout << "This is the odd sum: " << findOdd() << '\n';
+    //single threaded block
+    auto start = std::chrono::high_resolution_clock::now();
+    findEven(evenSum);
+    findOdd(oddSum);
+    auto end = std::chrono::high_resolution_clock::now();
+    std::cout << "Time for single threaded: " << std::chrono::duration<double>(end -start).count() << "s\n";
 
+
+    //multithreaded block
+    start = std::chrono::high_resolution_clock::now();
+    std::thread threadA(findEven,std::ref(evenSum));
+    std::thread threadB(findOdd,std::ref(oddSum));
+    threadA.join();
+    threadB.join();
+    end = std::chrono::high_resolution_clock::now();
+    std::cout << "Time for multi-threaded: " << std::chrono::duration<double>(end -start).count() << "s\n";
+
+
+    std::cout << "This is the even sum: " << evenSum << std::endl << "This is the odd sum: " << oddSum << std::endl;
     return 0;
 }
